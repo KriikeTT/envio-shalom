@@ -307,6 +307,9 @@ const ALIAS = {
   "LORETO|MAYNAS|IQUITOSSANJUANBAUTISTA": ["MAYNAS", "SANJUANBAUTISTA"],
   "CUSCO|ESPINAR|YAURIESPINAR": ["ESPINAR", "ESPINAR"],
   "LIMA|OYON|CHURIN": ["OYON", "PACHANGARA"],
+  "UCAYALI|CORONELPORTILLO|PUCALLPACALLERIA": ["CORONELPORTILLO", "CALLERIA"],
+  "UCAYALI|CORONELPORTILLO|PUCALLPAYARINACOCHA": ["CORONELPORTILLO", "YARINACOCHA"],
+  "UCAYALI|CORONELPORTILLO|PUCALLPAMANANTAY": ["CORONELPORTILLO", "MANANTAY"],
 };
 
 (function(){
@@ -319,6 +322,7 @@ const ALIAS = {
   // Distritos que faltan en la fuente
   if (UBIGEO.Amazonas && UBIGEO.Amazonas.Bagua && !UBIGEO.Amazonas.Bagua.includes("Bagua")) UBIGEO.Amazonas.Bagua.push("Bagua");
   if (UBIGEO.Piura && UBIGEO.Piura.Piura && !UBIGEO.Piura.Piura.includes("Veintiséis de Octubre")) UBIGEO.Piura.Piura.push("Veintiséis de Octubre");
+  if (UBIGEO.Ucayali && UBIGEO.Ucayali["Coronel Portillo"] && !UBIGEO.Ucayali["Coronel Portillo"].includes("Manantay")) UBIGEO.Ucayali["Coronel Portillo"].push("Manantay");
   for (const d in UBIGEO) for (const p in UBIGEO[d]) {
     const v = UBIGEO[d][p]; UBIGEO[d][p] = Array.isArray(v) ? v : [v];
   }
@@ -373,18 +377,22 @@ function fillAgencias() {
   ag.innerHTML = ""; agInfo.classList.add("hidden"); otraWrap.classList.add("hidden");
   if (!dist.value) { ag.add(new Option(dep.value && prov.value ? "Primero elige tu distrito" : "Primero elige tu distrito", "")); ag.disabled = true; return; }
   const D = N(dep.value), P = N(prov.value), DI = N(dist.value);
+  // Solo las agencias del distrito elegido. Si el distrito no tiene ninguna,
+  // se muestran las de su provincia (y si tampoco hay, las del departamento) con un aviso.
   const enDist = AG.filter(a => a.d === D && a.p === P && a.di === DI);
-  const enProv = AG.filter(a => a.d === D && a.p === P && a.di !== DI);
+  const enProv = enDist.length ? [] : AG.filter(a => a.d === D && a.p === P);
   const enDep = enDist.length || enProv.length ? [] : AG.filter(a => a.d === D);
   const total = enDist.length + enProv.length + enDep.length;
-  ag.add(new Option(total ? `Selecciona una agencia (${total} disponibles)…` : "No encontramos agencias cerca", ""));
+  const plural = n => n === 1 ? "1 agencia" : `${n} agencias`;
+  ag.add(new Option(enDist.length ? `Selecciona tu agencia (${plural(enDist.length)} en ${dist.value})…`
+    : total ? `Selecciona la agencia más cercana (${plural(total)})…` : "No encontramos agencias cerca", ""));
   addGroup(`📍 En ${dist.value}`, enDist);
-  addGroup(`Otras agencias en la provincia de ${prov.value}`, enProv);
-  addGroup(`No hay agencias en tu provincia · Agencias en ${dep.value}`, enDep);
+  addGroup(`Agencias en la provincia de ${prov.value}`, enProv);
+  addGroup(`Agencias en ${dep.value}`, enDep);
   ag.add(new Option("✏️ Otra agencia (escribirla)", OTRA));
   ag.disabled = false;
   if (!enDist.length) {
-    agInfo.innerHTML = `<p class="ag-note">No hay agencia Shalom en ${esc(dist.value)}. Te mostramos las más cercanas.</p>`;
+    agInfo.innerHTML = `<p class="ag-note">No hay agencia Shalom en ${esc(dist.value)}. Te mostramos las ${enProv.length ? `de la provincia de ${esc(prov.value)}` : `de ${esc(dep.value)}`}; elige la que te quede más cerca.</p>`;
     agInfo.classList.remove("hidden");
   }
 }
