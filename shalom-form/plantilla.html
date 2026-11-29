@@ -81,6 +81,9 @@
   .ag-word small{font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.9;margin-bottom:4px}
   .ag-word b{font-family:"Arial Black","Segoe UI Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-style:italic;font-size:1.65rem;letter-spacing:.04em;transform:skewX(-8deg);display:inline-block}
   .ag-head img{width:112px;height:auto;border-radius:10px;flex:none;background:#e4f5fc}
+  /* Documento (DNI / C.E.) dentro del panel de boleta */
+  .doc-in{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px}
+  .seg-sm .seg-opt span{padding:9px 8px;font-size:.92rem}
   /* Boleta / Factura */
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .seg-opt{position:relative;cursor:pointer}
@@ -141,9 +144,16 @@
 
       <form id="f" novalidate>
         <div id="alerta" class="alerta hidden" role="alert" tabindex="-1"></div>
+        <div class="field" data-f="tipoDoc">
+          <label>Documento de quien recibe</label>
+          <div class="seg seg-sm" role="radiogroup" aria-label="Tipo de documento">
+            <label class="seg-opt"><input type="radio" name="tipoDoc" value="DNI" checked><span>DNI</span></label>
+            <label class="seg-opt"><input type="radio" name="tipoDoc" value="CE"><span>Carnet de extranjería</span></label>
+          </div>
+        </div>
         <div class="row">
           <div class="field" data-f="dni">
-            <label for="dni">DNI de quien recibe</label>
+            <label for="dni" id="dniLbl">Número de DNI</label>
             <input id="dni" name="dni" inputmode="numeric" maxlength="8" placeholder="8 dígitos" autocomplete="off">
             <span class="err">El DNI debe tener 8 dígitos.</span>
           </div>
@@ -165,19 +175,26 @@
           <p class="group-title">🧾 Comprobante de pago</p>
           <div class="field" data-f="comprobante">
             <div class="seg" role="radiogroup" aria-label="Tipo de comprobante">
-              <label class="seg-opt"><input type="radio" name="comprobante" value="boleta"><span>Boleta<small>con DNI</small></span></label>
+              <label class="seg-opt"><input type="radio" name="comprobante" value="boleta"><span>Boleta<small>con DNI o C.E.</small></span></label>
               <label class="seg-opt"><input type="radio" name="comprobante" value="factura"><span>Factura<small>con RUC</small></span></label>
             </div>
             <span class="err">Elige si quieres boleta o factura.</span>
           </div>
 
           <div id="panelBoleta" class="hidden comp-panel">
-            <label class="check"><input type="checkbox" id="mismoDni" checked> Usar el mismo DNI de quien recibe</label>
+            <label class="check"><input type="checkbox" id="mismoDni" checked> Usar el mismo documento de quien recibe</label>
             <div class="field" data-f="bolDni">
-              <label for="bolDni">DNI para la boleta</label>
-              <input id="bolDni" inputmode="numeric" maxlength="8" placeholder="8 dígitos" autocomplete="off">
+              <label for="bolDni">Documento para la boleta</label>
+              <div class="doc-in">
+                <select id="bolTipo" aria-label="Tipo de documento de la boleta"><option value="DNI">DNI</option><option value="CE">C.E.</option></select>
+                <input id="bolDni" inputmode="numeric" maxlength="8" placeholder="8 dígitos" autocomplete="off">
+              </div>
               <span id="bolStatus" class="dni-status"></span>
-              <span class="err">Ingresa un DNI válido de 8 dígitos que exista en RENIEC.</span>
+              <span class="err">Ingresa un DNI válido (RENIEC) o un carnet de extranjería.</span>
+            </div>
+            <div class="field hidden" data-f="bolNomCe" id="bolNomWrap">
+              <label for="bolNomCe">Nombres y apellidos para la boleta</label>
+              <input id="bolNomCe" maxlength="120" placeholder="Como figuran en el carnet" autocomplete="off">
             </div>
           </div>
 
@@ -428,8 +445,22 @@ function agenciaTexto() {
   return `${title(a[3])} (${a[0]} / ${a[1]} / ${a[2]}) – ${a[4]}`;
 }
 
-// Solo dígitos en DNI y celular
-["dni", "celular"].forEach(id => $(id).addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, ""); }));
+// Solo dígitos en el celular
+$("celular").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, ""); });
+
+/* ===== Tipo de documento: DNI (nombre desde RENIEC) o Carnet de extranjería (nombre manual) ===== */
+const docRadios = [...document.querySelectorAll('input[name="tipoDoc"]')];
+const tipoDoc = () => (docRadios.find(r => r.checked) || {}).value || "DNI";
+const DOC = { DNI: "DNI", CE: "C.E." };
+const docValido = (tipo, v) => tipo === "CE" ? /^[A-Z0-9]{6,12}$/.test(v) : /^\d{8}$/.test(v);
+const limpiarDoc = (tipo, v) => tipo === "CE" ? v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) : v.replace(/\D/g, "").slice(0, 8);
+function prepararDoc(input, tipo) {
+  input.maxLength = tipo === "CE" ? 12 : 8;
+  input.inputMode = tipo === "CE" ? "text" : "numeric";
+  input.placeholder = tipo === "CE" ? "Nº de carnet" : "8 dígitos";
+  input.setAttribute("autocapitalize", tipo === "CE" ? "characters" : "off");
+}
+$("dni").addEventListener("input", e => { e.target.value = limpiarDoc(tipoDoc(), e.target.value); });
 
 /* ===== Autocompletar nombre por DNI ===== */
 const nombreEl = $("nombre"), dniStatus = $("dniStatus");
@@ -460,6 +491,7 @@ async function consultarDni(dni) {
 }
 const tituloNombre = s => s.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 $("dni").addEventListener("input", async () => {
+  if (tipoDoc() === "CE") return; // con carnet de extranjería el nombre se escribe a mano
   const dni = $("dni").value;
   if (dni.length < 8) {
     if (dniConsultado) { dniConsultado = ""; nombreEl.value = ""; nombreManual(false); }
@@ -488,7 +520,7 @@ $("dni").addEventListener("input", async () => {
 /* ===== Comprobante: Boleta (DNI) o Factura (RUC + placa) ===== */
 const compRadios = [...document.querySelectorAll('input[name="comprobante"]')];
 const tipoComp = () => (compRadios.find(r => r.checked) || {}).value || "";
-const bolDni = $("bolDni"), mismoDni = $("mismoDni"), rucEl = $("ruc"), razonEl = $("razon"), placaEl = $("placa");
+const bolTipo = $("bolTipo"), bolDni = $("bolDni"), mismoDni = $("mismoDni"), rucEl = $("ruc"), razonEl = $("razon"), placaEl = $("placa");
 const compField = document.querySelector('[data-f="comprobante"]');
 let bolNombre = "", bolConsultado = "", bolSeq = 0;
 let rucInfo = null, rucConsultado = "", rucSeq = 0, rucError = "";
@@ -507,14 +539,39 @@ compRadios.forEach(r => r.addEventListener("change", mostrarPanel));
 function sincronizarBoleta() {
   bolDni.readOnly = mismoDni.checked;
   bolDni.classList.toggle("auto", mismoDni.checked);
+  bolTipo.disabled = mismoDni.checked;
   if (mismoDni.checked) {
+    bolTipo.value = tipoDoc(); prepararDoc(bolDni, bolTipo.value);
     bolDni.value = $("dni").value;
-    bolNombre = nombreEl.value.trim();
-    estado($("bolStatus"), bolNombre ? "A nombre de: " + bolNombre : "Se completa con el DNI de quien recibe.", bolNombre ? "ok" : "");
+    bolNombre = nombreEl.value.trim().replace(/\s+/g, " ");
+    estado($("bolStatus"), bolNombre ? "A nombre de: " + bolNombre : "Se completa con el documento de quien recibe.", bolNombre ? "ok" : "");
   }
+  $("bolNomWrap").classList.toggle("hidden", mismoDni.checked || bolTipo.value !== "CE");
 }
+// Boleta con otro documento: DNI se valida en RENIEC; carnet de extranjería pide el nombre a mano
+bolTipo.addEventListener("change", () => {
+  prepararDoc(bolDni, bolTipo.value);
+  bolDni.value = ""; bolNombre = ""; bolConsultado = ""; bolSeq++; $("bolNomCe").value = "";
+  estado($("bolStatus"), "");
+  sincronizarBoleta(); bolDni.focus();
+});
+$("bolNomCe").addEventListener("input", () => {
+  if (!mismoDni.checked && bolTipo.value === "CE") bolNombre = $("bolNomCe").value.trim().replace(/\s+/g, " ");
+});
+// Cambio de DNI a carnet de extranjería (o al revés) de quien recibe
+docRadios.forEach(r => r.addEventListener("change", () => {
+  const ce = tipoDoc() === "CE";
+  $("dniLbl").textContent = ce ? "Número de carnet" : "Número de DNI";
+  prepararDoc($("dni"), tipoDoc());
+  $("dni").value = ""; dniConsultado = ""; dniSeq++; nombreEl.value = "";
+  nombreManual(ce);
+  if (ce) nombreEl.placeholder = "Como figuran en tu carnet de extranjería";
+  estadoDni(ce ? "Escribe los nombres y apellidos tal como figuran en el carnet." : "");
+  if (tipoComp() === "boleta" && mismoDni.checked) sincronizarBoleta();
+  $("dni").focus();
+}));
 mismoDni.addEventListener("change", () => {
-  if (!mismoDni.checked) { bolDni.value = ""; bolNombre = ""; bolConsultado = ""; estado($("bolStatus"), ""); }
+  if (!mismoDni.checked) { bolDni.value = ""; bolNombre = ""; bolConsultado = ""; $("bolNomCe").value = ""; estado($("bolStatus"), ""); }
   sincronizarBoleta();
   if (!mismoDni.checked) bolDni.focus();
 });
@@ -525,8 +582,8 @@ $("dni").addEventListener("input", () => { if (tipoComp() === "boleta" && mismoD
 nombreEl.addEventListener("input", () => { if (tipoComp() === "boleta" && mismoDni.checked) sincronizarBoleta(); });
 
 bolDni.addEventListener("input", async () => {
-  bolDni.value = bolDni.value.replace(/\D/g, "");
-  if (mismoDni.checked) return;
+  bolDni.value = limpiarDoc(bolTipo.value, bolDni.value);
+  if (mismoDni.checked || bolTipo.value === "CE") return;
   const v = bolDni.value;
   if (v.length < 8) { bolNombre = ""; bolConsultado = ""; estado($("bolStatus"), ""); return; }
   if (v === bolConsultado) return;
@@ -597,11 +654,15 @@ const placaValida = v => /^[A-Z0-9]{3}-\d{3}$/.test(v);
 /* ===== Validación de todo el formulario ===== */
 // Cada regla: el campo, cuándo aplica, si está bien y el mensaje que verá el cliente
 const reglas = [
-  { id: "dni", ok: () => /^\d{8}$/.test($("dni").value), msg: () => $("dni").value ? "El DNI de quien recibe debe tener 8 dígitos." : "Falta el DNI de quien recibe." },
+  { id: "dni", ok: () => docValido(tipoDoc(), $("dni").value), msg: () => tipoDoc() === "CE" ? ($("dni").value ? "El carnet de extranjería debe tener entre 6 y 12 caracteres." : "Falta el número de carnet de extranjería.") : ($("dni").value ? "El DNI de quien recibe debe tener 8 dígitos." : "Falta el DNI de quien recibe.") },
   { id: "celular", ok: () => /^9\d{8}$/.test($("celular").value), msg: () => $("celular").value ? "El celular debe tener 9 dígitos y empezar con 9." : "Falta el número de celular." },
-  { id: "nombre", ok: () => nombreEl.value.trim().split(/\s+/).filter(Boolean).length >= 2, msg: () => "Faltan los nombres y apellidos de quien recibe (ingresa un DNI válido)." },
+  { id: "nombre", ok: () => nombreEl.value.trim().split(/\s+/).filter(Boolean).length >= 2, msg: () => tipoDoc() === "CE" ? "Faltan los nombres y apellidos de quien recibe (como figuran en el carnet)." : "Faltan los nombres y apellidos de quien recibe (ingresa un DNI válido)." },
   { id: "comprobante", campo: () => compField, foco: () => compRadios[0], ok: () => !!tipoComp(), msg: () => "Elige si quieres Boleta o Factura." },
-  { id: "bolDni", si: () => tipoComp() === "boleta", ok: () => /^\d{8}$/.test(bolDni.value) && !!bolNombre, msg: () => /^\d{8}$/.test(bolDni.value) ? "El DNI de la boleta no se pudo validar en RENIEC." : "Falta el DNI para la boleta." },
+  { id: "bolDni", si: () => tipoComp() === "boleta", ok: () => docValido(bolTipo.value, bolDni.value) && bolNombre.split(" ").filter(Boolean).length >= 2, msg: () => {
+    const ce = bolTipo.value === "CE";
+    if (!docValido(bolTipo.value, bolDni.value)) return bolDni.value ? (ce ? "El carnet de la boleta debe tener entre 6 y 12 caracteres." : "El DNI de la boleta debe tener 8 dígitos.") : (ce ? "Falta el carnet de extranjería para la boleta." : "Falta el DNI para la boleta.");
+    return ce ? "Faltan los nombres y apellidos para la boleta." : "El DNI de la boleta no se pudo validar en RENIEC.";
+  } },
   { id: "ruc", si: () => tipoComp() === "factura", ok: () => !!rucInfo && rucInfo.ruc === rucEl.value, msg: () => !rucEl.value ? "Falta el número de RUC para la factura." : (rucError || "El RUC debe tener 11 dígitos y estar validado en SUNAT.") },
   { id: "placa", si: () => tipoComp() === "factura", ok: () => placaValida(placaEl.value), msg: () => placaEl.value ? "La placa debe tener el formato ABC-123." : "Falta la placa del vehículo (obligatoria para factura)." },
   { id: "departamento", ok: () => !!dep.value, msg: () => "Falta elegir el departamento." },
@@ -638,14 +699,14 @@ function revalidarSiVisible() { if (!$("alerta").classList.contains("hidden")) p
 ["dniStatus", "bolStatus", "rucStatus"].forEach(id => new MutationObserver(revalidarSiVisible).observe($(id), { childList: true, characterData: true, subtree: true }));
 
 function comprobanteTexto() {
-  if (tipoComp() === "boleta") return `Boleta – DNI ${bolDni.value} (${bolNombre})`;
+  if (tipoComp() === "boleta") return `Boleta – ${DOC[bolTipo.value]} ${bolDni.value} (${bolNombre})`;
   if (tipoComp() === "factura" && rucInfo) return `Factura – RUC ${rucInfo.ruc} – ${rucInfo.razonSocial} – Placa ${placaEl.value}`;
   return "";
 }
 function data() {
   return {
     "Recibe": $("nombre").value.trim().replace(/\s+/g, " "),
-    "DNI": $("dni").value,
+    "Documento": `${DOC[tipoDoc()]} ${$("dni").value}`,
     "Celular": $("celular").value,
     "Comprobante": comprobanteTexto(),
     "Destino": `${dist.value}, ${prov.value}, ${dep.value}`,
@@ -655,9 +716,9 @@ function data() {
 function message() {
   const d = data();
   let m = "📦 *Datos de envío Shalom*" + (pedido ? ` – Pedido #${pedido}` : "") + "\n\n";
-  m += `👤 *Recibe:* ${d["Recibe"]}\n🪪 *DNI:* ${d["DNI"]}\n📱 *Celular:* ${d["Celular"]}\n`;
+  m += `👤 *Recibe:* ${d["Recibe"]}\n🪪 *${DOC[tipoDoc()]}:* ${$("dni").value}\n📱 *Celular:* ${d["Celular"]}\n`;
   if (tipoComp() === "boleta") {
-    m += `🧾 *Comprobante:* Boleta\n🪪 *DNI boleta:* ${bolDni.value} – ${bolNombre}\n`;
+    m += `🧾 *Comprobante:* Boleta\n🪪 *${DOC[bolTipo.value]} boleta:* ${bolDni.value} – ${bolNombre}\n`;
   } else if (tipoComp() === "factura" && rucInfo) {
     m += `🧾 *Comprobante:* Factura\n🏢 *RUC:* ${rucInfo.ruc}\n🏢 *Razón social:* ${rucInfo.razonSocial}\n🚗 *Placa:* ${placaEl.value}\n`;
   }
