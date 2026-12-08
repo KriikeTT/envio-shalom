@@ -126,6 +126,9 @@
   .done{display:none;text-align:center}
   .done.show{display:block}
   .foot{text-align:center;color:var(--muted);font-size:.85rem;margin-top:16px}
+  .aviso-pago{background:rgba(242,166,0,.14);border:1.5px solid #f2a600;border-radius:12px;padding:12px 14px;font-size:.92rem;line-height:1.4;animation:pagoIn .25s ease}
+  .aviso-pago.hidden{display:none}
+  @keyframes pagoIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
   .hidden{display:none}
 </style>
 </head>
@@ -218,6 +221,17 @@
           </div>
         </div>
 
+        <div class="group">
+          <p class="group-title">💳 Método de pago</p>
+          <div class="field" data-f="pago">
+            <div class="seg" role="radiogroup" aria-label="Método de pago">
+              <label class="seg-opt"><input type="radio" name="pago" value="yape"><span>Yape<small>sin costo adicional</small></span></label>
+              <label class="seg-opt"><input type="radio" name="pago" value="tarjeta"><span>Tarjeta de crédito<small>costo adicional 5%</small></span></label>
+            </div>
+            <span class="err">Elige cómo vas a pagar.</span>
+          </div>
+          <div class="aviso-pago hidden" id="avisoTarjeta" role="alert">⚠️ <strong>Pago con tarjeta de crédito:</strong> tiene un <strong>costo adicional del 5%</strong> sobre el monto total de tu compra. Es solo informativo: el monto final te lo confirmamos por WhatsApp.</div>
+        </div>
         <div class="group">
           <p class="group-title">📍 Destino</p>
           <div class="field" data-f="departamento">
@@ -651,6 +665,15 @@ const placaNorm = v => { const s = v.toUpperCase().replace(/[^A-Z0-9]/g, "").sli
 placaEl.addEventListener("input", () => { placaEl.value = placaNorm(placaEl.value); });
 const placaValida = v => /^[A-Z0-9]{3}-\d{3}$/.test(v);
 
+/* ===== Método de pago: Yape o tarjeta de crédito (tarjeta = aviso informativo del 5% adicional) ===== */
+const pagoRadios = [...document.querySelectorAll('input[name="pago"]')];
+const tipoPago = () => (pagoRadios.find(r => r.checked) || {}).value || "";
+const pagoField = document.querySelector('[data-f="pago"]');
+const pagoTexto = () => tipoPago() === "yape" ? "Yape" : tipoPago() === "tarjeta" ? "Tarjeta de crédito (costo adicional del 5%)" : "";
+pagoRadios.forEach(r => r.addEventListener("change", () => {
+  $("avisoTarjeta").classList.toggle("hidden", tipoPago() !== "tarjeta");
+  pagoField.classList.remove("invalid");
+}));
 /* ===== Validación de todo el formulario ===== */
 // Cada regla: el campo, cuándo aplica, si está bien y el mensaje que verá el cliente
 const reglas = [
@@ -658,6 +681,7 @@ const reglas = [
   { id: "celular", ok: () => /^9\d{8}$/.test($("celular").value), msg: () => $("celular").value ? "El celular debe tener 9 dígitos y empezar con 9." : "Falta el número de celular." },
   { id: "nombre", ok: () => nombreEl.value.trim().split(/\s+/).filter(Boolean).length >= 2, msg: () => tipoDoc() === "CE" ? "Faltan los nombres y apellidos de quien recibe (como figuran en el carnet)." : "Faltan los nombres y apellidos de quien recibe (ingresa un DNI válido)." },
   { id: "comprobante", campo: () => compField, foco: () => compRadios[0], ok: () => !!tipoComp(), msg: () => "Elige si quieres Boleta o Factura." },
+  { id: "pago", campo: () => pagoField, foco: () => pagoRadios[0], ok: () => !!tipoPago(), msg: () => "Elige el método de pago: Yape o Tarjeta de crédito." },
   { id: "bolDni", si: () => tipoComp() === "boleta", ok: () => docValido(bolTipo.value, bolDni.value) && bolNombre.split(" ").filter(Boolean).length >= 2, msg: () => {
     const ce = bolTipo.value === "CE";
     if (!docValido(bolTipo.value, bolDni.value)) return bolDni.value ? (ce ? "El carnet de la boleta debe tener entre 6 y 12 caracteres." : "El DNI de la boleta debe tener 8 dígitos.") : (ce ? "Falta el carnet de extranjería para la boleta." : "Falta el DNI para la boleta.");
@@ -709,6 +733,7 @@ function data() {
     "Documento": `${DOC[tipoDoc()]} ${$("dni").value}`,
     "Celular": $("celular").value,
     "Comprobante": comprobanteTexto(),
+    "Método de pago": pagoTexto(),
     "Destino": `${dist.value}, ${prov.value}, ${dep.value}`,
     "Agencia Shalom": agenciaTexto(),
   };
@@ -722,6 +747,8 @@ function message() {
   } else if (tipoComp() === "factura" && rucInfo) {
     m += `🧾 *Comprobante:* Factura\n🏢 *RUC:* ${rucInfo.ruc}\n🏢 *Razón social:* ${rucInfo.razonSocial}\n🚗 *Placa:* ${placaEl.value}\n`;
   }
+  if (tipoPago() === "yape") m += `💳 *Método de pago:* Yape\n`;
+  else if (tipoPago() === "tarjeta") m += `💳 *Método de pago:* Tarjeta de crédito\n⚠️ *Importante:* el pago con tarjeta de crédito tiene un *costo adicional del 5%* sobre el monto total (informativo).\n`;
   m += `📍 *Departamento:* ${dep.value}\n📍 *Provincia:* ${prov.value}\n📍 *Distrito:* ${dist.value}\n`;
   m += `🏬 *Agencia Shalom:* ${d["Agencia Shalom"]}`;
   return m;
