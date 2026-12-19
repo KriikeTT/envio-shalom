@@ -81,8 +81,19 @@ if ($Publicar) {
             Write-Output "GitHub: sin cambios en las agencias, no se publica nada."
             git checkout -- formulario-envio-shalom.html 2>$null
         } else {
+            # Anota el cambio en el historial de CLAUDE.md (contexto compartido con la laptop)
+            $ctx = Join-Path $raiz 'CLAUDE.md'; $marca = '<!-- historial: lo más nuevo arriba -->'
+            if (Test-Path $ctx) {
+                $t = [IO.File]::ReadAllText($ctx, $utf8)
+                $linea = "- $fecha — Actualizar agencias Shalom: $($filas.Count) agencias, $($nuevas.Count) nuevas, $($removidas.Count) retiradas"
+                [IO.File]::WriteAllText($ctx, $t.Replace($marca, "$marca`n$linea"), $utf8)
+                git add -- CLAUDE.md
+            }
             git add -- shalom-form/agencias.json formulario-envio-shalom.html
             git commit -m "Actualizar agencias Shalom ($fecha)" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo guardar el cambio (git commit falló). ¿Está configurado git en este equipo?" }
+            git pull -q --rebase --autostash   # por si hubo cambios desde la laptop
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo juntar con los cambios de GitHub (git pull falló)." }
             git push
             if ($LASTEXITCODE -ne 0) { throw "No se pudo subir a GitHub (git push falló)." }
             Write-Output "GitHub: cambios publicados."
