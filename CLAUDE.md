@@ -10,7 +10,7 @@ formulario Shalom; cada subcarpeta de abajo tiene su propio repositorio y su pro
 | `ventas/` | Registro de ventas + panel Admin | https://ventas.luxuryskincars.com | KriikeTT/ventas |
 | `almacen/` | Localizador de pisos en el almacén | https://almacen.luxuryskincars.com | KriikeTT/almacen |
 | `catalogo/` | Catálogo para iPad | https://catalogo.luxuryskincars.com | KriikeTT/catalogo |
-| `extension-shalom/` | Extensión de Chrome: avisos de envío por WhatsApp | (se instala en Chrome) | sin repositorio |
+| `extension-shalom/` | Extensión de Chrome: avisos de envío por WhatsApp | (se instala en Chrome) | KriikeTT/extension-shalom (privado) |
 
 Las carpetas deben quedar una al lado de la otra dentro de `C:\Luxury Skincars Claude`: ventas y almacén toman el logo
 de `shalom-form/img-logo.txt`. El resto de archivos de la raíz (flyers, PDF) está fuera de git por el `.gitignore`, que es una lista blanca.
@@ -45,7 +45,6 @@ El cliente lo llena al confirmar el pago: DNI (el nombre sale solo de RENIEC) o 
 ## Pendiente
 
 - La lista de agencias se actualiza los lunes con una tarea programada de Claude que vive solo en la PC de escritorio; necesita la PC encendida, la app abierta y la sesión de Shalom Pro iniciada.
-- `extension-shalom/` todavía no tiene repositorio en GitHub (falta la decisión del usuario).
 
 ## Equipos y herramientas
 
@@ -56,9 +55,9 @@ El usuario inicia sesión en Cloudflare, GitHub y Shalom; Claude nunca escribe s
 
 1. Instalar Git y GitHub CLI (`winget install Git.Git GitHub.cli`), abrir una terminal nueva y hacer `gh auth login` con la cuenta KriikeTT.
 2. Identidad de git: `git config --global user.name "KriikeTT"` y `git config --global user.email "324351676+KriikeTT@users.noreply.github.com"`.
-3. `git clone https://github.com/KriikeTT/envio-shalom.git "C:\Luxury Skincars Claude"` y, dentro de esa carpeta, clonar `envio-lima`, `ventas`, `almacen` y `catalogo` (mismo nombre de carpeta que de repositorio).
+3. `git clone https://github.com/KriikeTT/envio-shalom.git "C:\Luxury Skincars Claude"` y, dentro de esa carpeta, clonar `envio-lima`, `ventas`, `almacen`, `catalogo` y `extension-shalom` (mismo nombre de carpeta que de repositorio).
 4. Iniciar OneDrive con la misma cuenta para tener los Excel.
-5. No están en GitHub: los Excel, `extension-shalom/`, `.claude/launch.json` (vistas previas locales), las tareas programadas y la memoria de Claude de la PC.
+5. No están en GitHub: los Excel, `.claude/launch.json` (vistas previas locales), las tareas programadas y la memoria de Claude de la PC.
 
 ## Regla para Claude (siempre)
 
@@ -70,6 +69,7 @@ El usuario inicia sesión en Cloudflare, GitHub y Shalom; Claude nunca escribe s
 ## Historial de cambios
 
 <!-- historial: lo más nuevo arriba -->
+- 21/12/2026 — La extensión de avisos Shalom ya tiene repositorio privado (KriikeTT/extension-shalom)
 - 19/12/2026 — `actualizar.ps1 -Publicar` anota el historial de este archivo, junta los cambios de la laptop antes de subir y avisa si el commit falla
 - 19/12/2026 — Se crea este CLAUDE.md con el contexto del proyecto para trabajar también desde la laptop
 - 15/12/2026 — Actualizar agencias Shalom (15/12/2026)
