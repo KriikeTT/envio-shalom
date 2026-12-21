@@ -10,6 +10,7 @@ formulario Shalom; cada subcarpeta de abajo tiene su propio repositorio y su pro
 | `ventas/` | Registro de ventas + panel Admin | https://ventas.luxuryskincars.com | KriikeTT/ventas |
 | `almacen/` | Localizador de pisos en el almacén | https://almacen.luxuryskincars.com | KriikeTT/almacen |
 | `catalogo/` | Catálogo para iPad | https://catalogo.luxuryskincars.com | KriikeTT/catalogo |
+| `alpormayor/` | Catálogo al por mayor con código por cliente | https://alpormayor.luxuryskincars.com | KriikeTT/alpormayor (privado) |
 | `extension-shalom/` | Extensión de Chrome: avisos de envío por WhatsApp | (se instala en Chrome) | KriikeTT/extension-shalom (privado) |
 
 Las carpetas deben quedar una al lado de la otra dentro de `C:\Luxury Skincars Claude`: ventas y almacén toman el logo
@@ -17,10 +18,10 @@ de `shalom-form/img-logo.txt`. El resto de archivos de la raíz (flyers, PDF) es
 
 ## Excel que alimentan las webs
 
-`MODELOS.xlsx` (ventas, almacén y catálogo) y `ALMACEN.xlsx` (almacén) están en el Escritorio de OneDrive:
+`MODELOS.xlsx` (ventas, almacén, catálogo y alpormayor) y `ALMACEN.xlsx` (almacén) están en el Escritorio de OneDrive:
 `%USERPROFILE%\OneDrive\Escritorio`. No van a GitHub. Si en otro equipo la carpeta se llama distinto (por ejemplo `Desktop`),
 pasa la ruta: `construir.ps1 -Modelos "ruta\MODELOS.xlsx"` (en almacén también `-Almacen`).
-"Actualizar todos los formularios" = ejecutar `construir.ps1` en ventas, almacén y catálogo, revisar el diff y subir cada repositorio.
+"Actualizar todos los formularios" = ejecutar `construir.ps1` en ventas, almacén, catálogo y alpormayor, revisar el diff y subir cada repositorio.
 Los Excel tienen columnas que no se publican: nunca subir los archivos ni mostrar costos.
 
 ## Formulario Shalom: qué hace
@@ -55,7 +56,7 @@ El usuario inicia sesión en Cloudflare, GitHub y Shalom; Claude nunca escribe s
 
 1. Instalar Git y GitHub CLI (`winget install Git.Git GitHub.cli`), abrir una terminal nueva y hacer `gh auth login` con la cuenta KriikeTT.
 2. Identidad de git: `git config --global user.name "KriikeTT"` y `git config --global user.email "324351676+KriikeTT@users.noreply.github.com"`.
-3. `git clone https://github.com/KriikeTT/envio-shalom.git "C:\Luxury Skincars Claude"` y, dentro de esa carpeta, clonar `envio-lima`, `ventas`, `almacen`, `catalogo` y `extension-shalom` (mismo nombre de carpeta que de repositorio).
+3. `git clone https://github.com/KriikeTT/envio-shalom.git "C:\Luxury Skincars Claude"` y, dentro de esa carpeta, clonar `envio-lima`, `ventas`, `almacen`, `catalogo`, `alpormayor` y `extension-shalom` (mismo nombre de carpeta que de repositorio).
 4. Iniciar OneDrive con la misma cuenta para tener los Excel.
 5. No están en GitHub: los Excel, `.claude/launch.json` (vistas previas locales), las tareas programadas y la memoria de Claude de la PC.
 
@@ -68,6 +69,7 @@ El usuario inicia sesión en Cloudflare, GitHub y Shalom; Claude nunca escribe s
 
 ## Historial de cambios
 
+- 21/12/2026 — Nuevo proyecto alpormayor: catálogo al por mayor con código por cliente (repositorio privado)
 <!-- historial: lo más nuevo arriba -->
 - 21/12/2026 — La extensión de avisos Shalom ya tiene repositorio privado (KriikeTT/extension-shalom)
 - 19/12/2026 — `actualizar.ps1 -Publicar` anota el historial de este archivo, junta los cambios de la laptop antes de subir y avisa si el commit falla
