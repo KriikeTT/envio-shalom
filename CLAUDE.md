@@ -9,7 +9,7 @@ formulario Shalom; cada subcarpeta de abajo tiene su propio repositorio y su pro
 | `envio-lima/` | Formulario de envío Lima y Callao | https://lima.luxuryskincars.com | KriikeTT/envio-lima |
 | `ventas/` | Registro de ventas + panel Admin | https://ventas.luxuryskincars.com | KriikeTT/ventas |
 | `almacen/` | Localizador de pisos en el almacén | https://almacen.luxuryskincars.com | KriikeTT/almacen |
-| `catalogo/` | Catálogo para iPad | https://catalogo.luxuryskincars.com | KriikeTT/catalogo |
+| `catalogo/` | Catálogo para iPad | https://catalogo.luxuryskincars.com | KriikeTT/catalogo (privado) |
 | `alpormayor/` | Catálogo al por mayor con código por cliente | https://alpormayor.luxuryskincars.com | KriikeTT/alpormayor (privado) |
 | `extension-shalom/` | Extensión de Chrome: avisos de envío por WhatsApp | (se instala en Chrome) | KriikeTT/extension-shalom (privado) |
 
@@ -71,6 +71,7 @@ El usuario inicia sesión en Cloudflare, GitHub y Shalom; Claude nunca escribe s
 
 - 21/12/2026 — Nuevo proyecto alpormayor: catálogo al por mayor con código por cliente (repositorio privado)
 <!-- historial: lo más nuevo arriba -->
+- 23/12/2026 — El repositorio catalogo pasa a ser privado y su link lo atiende el Worker de alpormayor
 - 23/12/2026 — Actualizar agencias Shalom: 513 agencias, 4 nuevas, 1 retiradas
 - 21/12/2026 — La extensión de avisos Shalom ya tiene repositorio privado (KriikeTT/extension-shalom)
 - 19/12/2026 — `actualizar.ps1 -Publicar` anota el historial de este archivo, junta los cambios de la laptop antes de subir y avisa si el commit falla
