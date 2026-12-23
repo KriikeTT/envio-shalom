@@ -71,6 +71,7 @@ El usuario inicia sesión en Cloudflare, GitHub y Shalom; Claude nunca escribe s
 
 - 21/12/2026 — Nuevo proyecto alpormayor: catálogo al por mayor con código por cliente (repositorio privado)
 <!-- historial: lo más nuevo arriba -->
+- 23/12/2026 — Actualizar agencias Shalom: 513 agencias, 4 nuevas, 1 retiradas
 - 21/12/2026 — La extensión de avisos Shalom ya tiene repositorio privado (KriikeTT/extension-shalom)
 - 19/12/2026 — `actualizar.ps1 -Publicar` anota el historial de este archivo, junta los cambios de la laptop antes de subir y avisa si el commit falla
 - 19/12/2026 — Se crea este CLAUDE.md con el contexto del proyecto para trabajar también desde la laptop
